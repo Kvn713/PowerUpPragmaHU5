@@ -1,0 +1,101 @@
+services:
+  ms-autenticacion:
+    build:
+      context: ./CrediYa_Ms_Autenticacion
+      dockerfile: deployment/Dockerfile
+    ports:
+      - "8080:8080"
+    #container_name: ms-autenticacion
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB1_HOST: mysql-autenticacion
+      DB1_DATABASE: Autenticacion
+      DB1_PORT: 3306
+      DB1_USER: root
+      DB1_PASSWORD: P@55w0rd
+      JWT_SECRET: ZyF3gaQO8sop7Aw1TYlSEBo5atFxxq946345r98tfvfv7i673123r124r43
+      JWT_EXPIRATION: 3600
+      JWT_ISSUER: Autenticacion
+    depends_on:
+      mysql-autenticacion:
+        condition: service_healthy
+    #networks:
+     # - crediya_network
+  
+  ms-solicitudes:
+    build:
+      context: ./CrediYa_Ms_Solicitudes
+      dockerfile: deployment/Dockerfile
+    ports:
+      - "8081:8081"
+    #container_name: ms-solicitudes
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB2_HOST: mysql-solicitudes
+      DB2_DATABASE: Solicitudes
+      DB2_PORT: 3306
+      DB2_USER: root
+      DB2_PASSWORD: P@55w0rd
+      URL_AUTH: http://ms-autenticacion:8080
+      JWT_SECRET: ZyF3gaQO8sop7Aw1TYlSEBo5atFxxq946345r98tfvfv7i673123r124r43
+    depends_on:
+      mysql-solicitudes:
+        condition: service_healthy
+      ms-autenticacion:
+        condition: service_started
+    #networks:
+     # - crediya_network
+
+  mysql-autenticacion:
+    image: mysql:8.4.6
+    #container_name: mysql-autenticacion
+    restart: always
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: P@55w0rd
+      MYSQL_DATABASE: Autenticacion
+      #MYSQL_USER: root
+      #MYSQL_PASSWORD: P@55w0rd
+    volumes:
+      - mysql-autenticacion_data:/var/lib/mysql
+      - ./mysql-autenticacion:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pP@55w0rd"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    #networks:
+     # - crediya_network
+
+  mysql-solicitudes:
+    image: mysql:8.4.6
+    #container_name: mysql-solicitudes
+    restart: always
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: P@55w0rd
+      MYSQL_DATABASE: Solicitudes
+      #MYSQL_USER: root
+      #MYSQL_PASSWORD: P@55w0rd
+    volumes:
+      - mysql-solicitudes_data:/var/lib/mysql
+      - ./mysql-solicitudes:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-pP@55w0rd"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    #networks:
+     # - crediya_network
+
+
+#networks:
+ # crediya_network:
+
+volumes:
+  mysql-autenticacion_data:
+  mysql-solicitudes_data:
